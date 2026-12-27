@@ -1,3 +1,15 @@
+> [!IMPORTANT]
+> **This is an unofficial fork, not the Frigate project.** It is not affiliated with, endorsed by or supported by
+> Frigate, Inc. Frigate™ and the Frigate logo are their trademarks. For Frigate itself, go to
+> [blakeblackshear/frigate](https://github.com/blakeblackshear/frigate).
+>
+> **Why it exists:** Frigate has no built-in sign-in with OpenID Connect. This fork adds it beside the password login, so a
+> home server can use its own identity provider without a separate login proxy in front. A fork also lets us apply
+> security fixes without waiting for a release. It is made for one household's use; nothing else is changed.
+>
+> What differs, how to set it up and how to go back to the official image: [FORK.md](FORK.md). Please report problems
+> with this fork here, never to the Frigate project. Most of the code of this change was written with AI.
+
 <p align="center">
   <img align="center" alt="logo" src="docs/static/img/branding/frigate.png">
 </p>
