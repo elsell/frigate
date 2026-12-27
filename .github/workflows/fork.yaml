@@ -38,7 +38,8 @@ jobs:
               python3 -u -m unittest frigate.test.http_api.test_http_oidc
               python3 generate_api_auth_spec.py --check
               # some upstream tests ask a running go2rtc
-              go2rtc -config "{}" > /dev/null &
+              echo "{}" > /dev/shm/go2rtc.yaml
+              go2rtc -config=/dev/shm/go2rtc.yaml > /dev/null &
               curl -fsS -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:1984/api
               python3 -u -m unittest
             '
