@@ -21,7 +21,7 @@ const auth: SectionConfigOverrides = {
       "hash_iterations",
       "roles",
     ],
-    hiddenFields: ["admin_first_time_login", "roles"],
+    hiddenFields: ["admin_first_time_login", "roles", "oidc"],
     advancedFields: [
       "cookie_name",
       "cookie_secure",

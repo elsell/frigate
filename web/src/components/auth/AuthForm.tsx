@@ -39,6 +39,30 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
   const fetcher = (path: string) => axios.get(path).then((res) => res.data);
   const { data } = useSWR("/auth/first_time_login", fetcher);
   const showFirstTimeLink = data?.admin_first_time_login === true;
+  const showOidcLogin = data?.oidc?.enabled === true;
+
+  // set by /api/oidc/callback when a sign-in is refused
+  const oidcError = React.useMemo(() => {
+    const code = new URLSearchParams(window.location.search).get("oidc_error");
+    switch (code) {
+      case null:
+        return undefined;
+      case "denied":
+        return t("form.errors.oidc.denied");
+      case "expired":
+        return t("form.errors.oidc.expired");
+      case "no_role":
+        return t("form.errors.oidc.noRole");
+      case "user_conflict":
+        return t("form.errors.oidc.userConflict");
+      case "bad_username":
+        return t("form.errors.oidc.badUsername");
+      case "unavailable":
+        return t("form.errors.oidc.unavailable");
+      default:
+        return t("form.errors.oidc.failed");
+    }
+  }, [t]);
 
   const formSchema = z.object({
     user: z.string().min(1, t("form.errors.usernameRequired")),
@@ -98,6 +122,11 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
 
   return (
     <div className={cn("grid gap-6", className)} {...props}>
+      {oidcError && (
+        <p role="alert" className="text-center text-sm text-danger">
+          {oidcError}
+        </p>
+      )}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
@@ -146,6 +175,13 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
           </div>
         </form>
       </Form>
+      {showOidcLogin && (
+        <Button asChild variant="outline" className="w-full">
+          <a href={`${baseUrl}api/oidc/login`}>
+            {t("form.oidcLogin", { name: data.oidc.display_name })}
+          </a>
+        </Button>
+      )}
       {showFirstTimeLink && (
         <Card className="mt-4 p-4 text-center text-sm">
           <CardContent className="p-2">

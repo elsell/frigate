@@ -34,6 +34,7 @@ from frigate.api.media_auth import (
     normalize_request_path,
     split_request_uri,
 )
+from frigate.api.oidc_client import public_oidc_info
 from frigate.config import AuthConfig, ProxyConfig
 from frigate.const import CONFIG_DIR, JWT_SECRET_ENV_VAR, PASSWORD_HASH_ALGORITHM
 from frigate.models import User
@@ -70,6 +71,8 @@ def require_admin_by_default():
         "/auth/first_time_login",
         "/login",
         "/logout",
+        "/oidc/login",
+        "/oidc/callback",
         # Authenticated user endpoints (allow_any_authenticated)
         "/profile",
         "/profiles",
@@ -233,7 +236,8 @@ def first_time_login(request: Request):
     return JSONResponse(
         content={
             "admin_first_time_login": auth_config.admin_first_time_login
-            or auth_config.reset_admin_password
+            or auth_config.reset_admin_password,
+            "oidc": public_oidc_info(auth_config),
         }
     )
 

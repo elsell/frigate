@@ -24,6 +24,7 @@ from frigate.api import (
     media,
     motion_search,
     notification,
+    oidc,
     preview,
     record,
     review,
@@ -137,6 +138,7 @@ def create_fastapi_app(
     # Routes
     # Order of include_router matters: https://fastapi.tiangolo.com/tutorial/path-params/#order-matters
     app.include_router(auth.router)
+    app.include_router(oidc.router)
     app.include_router(camera.router)
     app.include_router(chat.router)
     app.include_router(classification.router)
@@ -167,6 +169,8 @@ def create_fastapi_app(
     app.dispatcher = dispatcher
     app.profile_manager = profile_manager
     app.config_holder = config_holder
+
+    oidc.log_problems(frigate_config.auth)
 
     if frigate_config.auth.enabled:
         secret = get_jwt_secret()

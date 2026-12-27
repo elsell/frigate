@@ -1,6 +1,7 @@
 from pydantic import Field, field_validator, model_validator
 
 from .base import FrigateBaseModel
+from .oidc import OidcConfig
 
 __all__ = ["AuthConfig"]
 
@@ -66,6 +67,14 @@ class AuthConfig(FrigateBaseModel):
         description=(
             "When true the UI may show a help link on the login page informing users how to sign in after an admin password reset. "
         ),
+    )
+
+    # excluded from every dump, so /api/config never returns any of it
+    oidc: OidcConfig = Field(
+        default_factory=OidcConfig,
+        exclude=True,
+        title="OpenID Connect",
+        description="Sign-in with an OpenID Connect provider beside the password login.",
     )
 
     @field_validator("roles")
