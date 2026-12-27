@@ -6,7 +6,8 @@
 ARG BASE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
 ARG NODE_IMAGE=node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5
 
-# The same steps as web-build in docker/main/Dockerfile
+# The same steps as web-build in docker/main/Dockerfile, with a larger heap: the
+# default of Node (2 GB here) is not enough for this bundle
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web-build
 WORKDIR /work
 COPY web/ ./
@@ -14,7 +15,7 @@ COPY web/ ./
 ARG WEB_VERSION
 RUN echo "VITE_GIT_COMMIT_HASH=${WEB_VERSION:?}" > .env \
     && npm ci --no-audit --no-fund \
-    && npm run build \
+    && NODE_OPTIONS=--max-old-space-size=6144 npm run build \
     && mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ \
     && rm -rf dist/BASE_PATH
 
