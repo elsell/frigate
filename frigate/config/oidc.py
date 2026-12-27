@@ -55,9 +55,9 @@ def _is_callback_url(url: str) -> bool:
 class OidcConfig(FrigateBaseModel):
     """Settings under auth.oidc.
 
-    Wrong values do not fail validation but are returned by problems(), which
-    turns off this sign-in only. A failed validation would stop the cameras, and
-    even safe mode, because that also loads the auth section.
+    Values that do not fit are returned by problems(), which turns off this
+    sign-in only. A failed validation would stop the cameras, and even safe mode,
+    because that also loads the auth section.
     """
 
     enabled: bool = Field(

@@ -61,8 +61,12 @@ the config file, admins can read that file in the config editor.
 | `role_map` | | Group name to `admin`, `viewer` or a custom role. The highest wins: admin, viewer, then custom roles in the order of `auth.roles`. No mapped group means no access |
 | `linked_users` | | Existing user with a password to the subject (`sub`) that may sign in as this user |
 
-Changes need a restart. When a setting is wrong, the button is not shown and the
-Frigate log says why. The password login always stays available.
+Changes need a restart. When a value is missing or does not fit, the button is
+not shown and the Frigate log says why. The password login always stays
+available. A misspelled setting name or a value of the wrong type (a list in
+place of a mapping, for example) is an invalid config file for Frigate as
+everywhere else, so check a change first:
+`docker exec frigate python3 -m frigate --validate-config`.
 
 For a provider with a certificate of a private CA, mount the CA bundle and set
 `REQUESTS_CA_BUNDLE` to its path.
