@@ -1,0 +1,106 @@
+name: Fork
+
+on:
+  push:
+    branches: ["fork/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UPSTREAM_TAG: v0.18.4
+  BASE_IMAGE: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
+  IMAGE: ghcr.io/elsell/frigate:${{ github.sha }}
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Lint
+        run: |
+          pipx run ruff==0.15.20 format --check --diff frigate migrations docker *.py
+          pipx run ruff==0.15.20 check frigate migrations docker *.py
+      # the upstream image has all dependencies in the versions that will be used
+      - name: Unit tests and API spec
+        run: |
+          echo 'VERSION = "0.18.4-fork"' > frigate/version.py
+          docker run --rm --shm-size 256m -v "$PWD:/workspace/frigate" -w /workspace/frigate \
+            --entrypoint bash "$BASE_IMAGE" -euc '
+              python3 -u -m unittest frigate.test.http_api.test_http_oidc
+              python3 generate_api_auth_spec.py --check
+              python3 -u -m unittest
+            '
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - run: npm run i18n:extract:ci
+        working-directory: web
+
+  image:
+    needs: [python, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch the upstream tag
+        run: git fetch --depth 1 https://github.com/blakeblackshear/frigate.git "refs/tags/$UPSTREAM_TAG:refs/tags/$UPSTREAM_TAG"
+      - name: Make space
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - name: Build
+        run: |
+          docker build --platform linux/amd64 -f docker/fork/Dockerfile -t "$IMAGE" \
+            --build-arg "BASE_IMAGE=$BASE_IMAGE" \
+            --build-arg "WEB_VERSION=${GITHUB_SHA::9}" \
+            --build-arg "VCS_REF=$GITHUB_SHA" .
+      - name: Compare the files with upstream
+        run: docker/fork/check-image.sh "$IMAGE" "$BASE_IMAGE" "$UPSTREAM_TAG"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 20
+      - name: Install the browser
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install chromium --with-deps
+      - name: Start the image and sign in
+        run: docker/fork/smoke.sh "$IMAGE" "$BASE_IMAGE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: screenshots
+          path: smoke-*.png
+          if-no-files-found: ignore
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker logout ghcr.io
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
